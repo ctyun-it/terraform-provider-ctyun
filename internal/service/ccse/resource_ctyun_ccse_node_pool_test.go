@@ -24,9 +24,9 @@ func TestAccCtyunCcseNodePool(t *testing.T) {
 	initNodeNum := 0
 	initVisibilityPostHostScript := "YWJj"
 	initVisibilityHostScript := "MTIz"
-	initSysDiskType := "XSSD-1"
+	initSysDiskType := "SAS"
 	initSysDiskSize := 100
-	initDataDiskType := "XSSD-1"
+	initDataDiskType := "SAS"
 	initDataDiskSize := 200
 	initCycleType := "on_demand"
 	initExtra := ""
@@ -35,9 +35,9 @@ func TestAccCtyunCcseNodePool(t *testing.T) {
 	updateNodeNum := 2
 	updatedVisibilityPostHostScript := "MTIz"
 	updatedVisibilityHostScript := "YWJj"
-	updatedSysDiskType := "XSSD-0"
+	updatedSysDiskType := "SSD"
 	updatedSysDiskSize := 200
-	updatedDataDiskType := "XSSD-0"
+	updatedDataDiskType := "SSD"
 	updatedDataDiskSize := 400
 	updatedCycleType := "month"
 	updatedExtra := `cycle_count             = 1

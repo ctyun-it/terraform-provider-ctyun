@@ -263,8 +263,8 @@ func (c *ctyunEcs) Schema(_ context.Context, _ resource.SchemaRequest, response 
 			"auto_renew": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Default:     booldefault.StaticBool(true),
-				Description: "是否自动续订，此参数在包周期情况下才有效，当为包周期时此值默认为true，支持更新",
+				Default:     booldefault.StaticBool(false),
+				Description: "是否自动续订，此参数在包周期情况下才有效，包周期下默认不自动续期，支持更新",
 			},
 			"status": schema.StringAttribute{
 				Optional:    true,
@@ -429,9 +429,9 @@ func (c *ctyunEcs) Schema(_ context.Context, _ resource.SchemaRequest, response 
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
-			"labels": schema.ListNestedAttribute{
+			"labels": schema.SetNestedAttribute{
 				Optional:    true,
-				Description: "标签 云主机绑定多个标签时，标签键（参数labelKey）不可重复，单台云主机最多可绑定10个标签 支持更新",
+				Description: "标签，云主机绑定多个标签时，标签键（参数labelKey）不可重复，单台云主机最多可绑定10个标签。支持更新",
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"key": schema.StringAttribute{
@@ -1588,22 +1588,23 @@ func (c *ctyunEcs) getAndMergeEcs(ctx context.Context, cfg *CtyunEcsConfig) (err
 		cfg.Metadata = types.MapNull(types.StringType)
 	}
 
-	// 设置标签信息
-	if instance_details_resp.LabelList != nil {
-		var labels []Label
-		for _, labelResp := range instance_details_resp.LabelList {
-			if labelResp != nil && labelResp.LabelKey != nil && labelResp.LabelValue != nil {
-				label := Label{
-					Key:   types.StringValue(*labelResp.LabelKey),
-					Value: types.StringValue(*labelResp.LabelValue),
+	// 设置标签信息（仅在 config 中配置了 labels 时回填，否则保持 null）
+	if cfg.Labels != nil {
+		if instance_details_resp.LabelList != nil {
+			labels := make([]Label, 0, len(instance_details_resp.LabelList))
+			for _, labelResp := range instance_details_resp.LabelList {
+				if labelResp != nil && labelResp.LabelKey != nil && labelResp.LabelValue != nil {
+					label := Label{
+						Key:   types.StringValue(*labelResp.LabelKey),
+						Value: types.StringValue(*labelResp.LabelValue),
+					}
+					labels = append(labels, label)
 				}
-				labels = append(labels, label)
 			}
+			cfg.Labels = labels
+		} else {
+			cfg.Labels = []Label{}
 		}
-		cfg.Labels = labels
-	} else {
-		// 如果没有标签，确保设置为空切片而不是null
-		cfg.Labels = []Label{}
 	}
 
 	cfg.AzName = types.StringValue(*instance_details_resp.AzName)
@@ -2190,7 +2191,7 @@ func (c *ctyunEcs) ImportState(ctx context.Context, request resource.ImportState
 		config.CycleCount = types.Int64Value(int64(cycleCount))
 	} else {
 		config.CycleCount = types.Int64Null()
-		config.AutoRenew = types.BoolValue(true)
+		config.AutoRenew = types.BoolValue(false)
 	}
 	config.MasterOrderId = types.StringValue("unknown")
 	response.Diagnostics.Append(response.State.Set(ctx, config)...)

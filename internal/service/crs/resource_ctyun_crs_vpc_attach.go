@@ -111,17 +111,12 @@ func (c *ctyunCrsVpcAttach) Create(ctx context.Context, request resource.CreateR
 
 	err = c.attach(ctx, plan)
 	if err != nil {
-		if strings.Contains(err.Error(), "请稍后重新发起请求") {
-			time.Sleep(10 * time.Second)
-			err = c.attach(ctx, plan)
-			if err != nil {
-				return
-			}
-		} else {
-			return
-		}
+		return
 	}
-
+	err = c.checkAfterAttach(ctx, plan)
+	if err != nil {
+		return
+	}
 	err = c.getAndMerge(ctx, &plan)
 	if err != nil {
 		return
@@ -242,11 +237,9 @@ func (c *ctyunCrsVpcAttach) attach(ctx context.Context, plan CtyunCrsVpcAttachCo
 	if err != nil {
 		return
 	} else if resp.StatusCode != common.NormalStatusCode {
-		err = fmt.Errorf("API return error. Message: %s", *resp.Message)
+		err = fmt.Errorf("API return error. Message: %s", utils.SecString(resp.Message))
 	} else if len(resp.ReturnObj) == 0 || len(resp.ReturnObj[0].VpcLinkResult) == 0 {
 		err = common.InvalidReturnObjError
-	} else if *resp.ReturnObj[0].VpcLinkResult[0].State != "ACTIVE" {
-		err = fmt.Errorf("API return error. Message: %s", *resp.ReturnObj[0].VpcLinkResult[0].Msg)
 	}
 	return
 }
@@ -268,6 +261,35 @@ func (c *ctyunCrsVpcAttach) checkBeforeAttach(ctx context.Context, plan CtyunCrs
 	return nil
 }
 
+
+
+
+// checkAfterDetach 接入后检查
+func (c *ctyunCrsVpcAttach) checkAfterAttach(ctx context.Context, plan CtyunCrsVpcAttachConfig) (err error) {
+	var executeSuccessFlag bool
+	retryer, _ := business.NewRetryer(time.Second*10, 10)
+	retryer.Start(
+		func(currentTime int) bool {
+			var state string
+			state, err = c.getAttach(ctx, plan)
+			if err != nil {
+				return false
+			}
+			if state != "ACTIVE" {
+				return true
+			}
+			executeSuccessFlag = true
+			return false
+		})
+	if err != nil {
+		return
+	}
+	if !executeSuccessFlag {
+		err = fmt.Errorf("%s接入失败", plan.VpcID.ValueString())
+	}
+	return
+}
+
 // disAttach vpc取消接入
 func (c *ctyunCrsVpcAttach) detach(ctx context.Context, plan CtyunCrsVpcAttachConfig) (err error) {
 	params := &crs.CrsDeleteInstanceVpceLinkedVpcsV2Request{
@@ -278,11 +300,11 @@ func (c *ctyunCrsVpcAttach) detach(ctx context.Context, plan CtyunCrsVpcAttachCo
 	if err != nil {
 		return
 	} else if resp.StatusCode != common.NormalStatusCode {
-		err = fmt.Errorf("API return error. Message: %s", *resp.Message)
+		err = fmt.Errorf("API return error. Message: %s", utils.SecString(resp.Message))
 	} else if len(resp.ReturnObj) == 0 || len(resp.ReturnObj[0].VpcLinkResult) == 0 {
 		err = common.InvalidReturnObjError
-	} else if *resp.ReturnObj[0].VpcLinkResult[0].State != "INACTIVE" {
-		err = fmt.Errorf("API return error. Message: %s", *resp.ReturnObj[0].VpcLinkResult[0].Msg)
+	} else if utils.SecString(resp.ReturnObj[0].VpcLinkResult[0].State) != "INACTIVE" {
+		err = fmt.Errorf("API return error. Message: %s", utils.SecString(resp.ReturnObj[0].VpcLinkResult[0].Msg))
 	}
 	return
 }
@@ -323,13 +345,13 @@ func (c *ctyunCrsVpcAttach) getAttach(ctx context.Context, plan CtyunCrsVpcAttac
 	if err != nil {
 		return
 	} else if resp.StatusCode != common.NormalStatusCode {
-		err = fmt.Errorf("API return error. Message: %s", *resp.Message)
+		err = fmt.Errorf("API return error. Message: %s", utils.SecString(resp.Message))
 		return
 	} else if len(resp.ReturnObj) == 0 || len(resp.ReturnObj[0].VpcLinkResult) == 0 {
 		err = common.InvalidReturnObjError
 		return
 	}
-	state = *resp.ReturnObj[0].VpcLinkResult[0].State
+	state = utils.SecString(resp.ReturnObj[0].VpcLinkResult[0].State)
 	return
 }
 

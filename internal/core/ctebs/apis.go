@@ -34,6 +34,9 @@ type Apis struct {
 	EbsResizeEbsApi                 *EbsResizeEbsApi
 	EbsRefundEbsApi                 *EbsRefundEbsApi
 	EbsNewEbsApi                    *EbsNewEbsApi
+	EbsUpdateAutoRenewEbsApi        *EbsUpdateAutoRenewEbsApi
+	EbsUpdateEbsLabelsApi           *EbsUpdateEbsLabelsApi
+	EbsGetAutoRenewEbsApi           *EbsGetAutoRenewEbsApi
 }
 
 func NewApis(endpointUrl string, client *core.CtyunClient) *Apis {
@@ -69,5 +72,8 @@ func NewApis(endpointUrl string, client *core.CtyunClient) *Apis {
 		EbsResizeEbsApi:                 NewEbsResizeEbsApi(client),
 		EbsRefundEbsApi:                 NewEbsRefundEbsApi(client),
 		EbsNewEbsApi:                    NewEbsNewEbsApi(client),
+		EbsUpdateAutoRenewEbsApi:        NewEbsUpdateAutoRenewEbsApi(client),
+		EbsUpdateEbsLabelsApi:           NewEbsUpdateEbsLabelsApi(client),
+		EbsGetAutoRenewEbsApi:           NewEbsGetAutoRenewEbsApi(client),
 	}
 }

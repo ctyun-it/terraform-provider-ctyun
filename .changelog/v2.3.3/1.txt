@@ -1,0 +1,14 @@
+release-note:enhancement
+resource\ctyun_ecs: change `labels` field type from `List` to `Set`
+
+release-note:enhancement
+resource\ctyun_ecs: change default value of `auto_renew` from `true` to `false`
+
+release-note:enhancement
+resource\ctyun_mysql_instance: drop support for cloud disk backup; object storage backup is now used exclusively
+
+release-note:enhancement
+resource\ctyun_ebs: change `labels` field type from `List` to `Set`
+
+release-note:enhancement
+resource\ctyun_ebs: add support for `auto_renew` field during creation and update(defaults to `false`)

@@ -94,6 +94,10 @@ type EbsNewEbsRequest struct {
 	●新盘容量不能小于备份源盘容量。
 	●不支持配置加密属性（自动与备份源盘保持一致）。
 	●备份状态必须是可用。  */
+	AutoRenewStatus *int32 `json:"autoRenewStatus,omitempty"` /*  是否自动续订，取值范围：
+	●0：不续费。
+	●1：自动续费。
+	注：按月购买，自动续订周期为1个月；按年购买，自动续订周期为1年。  */
 }
 
 type EbsNewEbsLabelsRequest struct {

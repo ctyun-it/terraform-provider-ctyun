@@ -1,5 +1,28 @@
 # Changelog
 
+## v2.3.3 - December 21, 2026
+
+### New Resources
+
+
+### New Data Sources
+
+
+### Enhancements
+
+* resource\ctyun_ecs: change `labels` field type from `List` to `Set`
+* resource\ctyun_ecs: change default value of `auto_renew` from `true` to `false`
+* resource\ctyun_mysql_instance: drop support for cloud disk backup; object storage backup is now used exclusively
+* resource\ctyun_ebs: change `labels` field type from `List` to `Set`
+* resource\ctyun_ebs: add support for `auto_renew` field during creation and update(defaults to `false`)
+
+### Bug Fixes
+
+
+### Deprecations
+
+
+
 ## v2.3.2 - August 31, 2026
 
 ### New Resources

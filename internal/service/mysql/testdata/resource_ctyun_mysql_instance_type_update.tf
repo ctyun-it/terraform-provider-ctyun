@@ -13,6 +13,5 @@ resource "ctyun_mysql_instance" "%[1]s" {
   storage_type      = "%[13]s"
   storage_space     = %[14]d
   availability_zone_info = %[15]s
-  backup_storage_space = %[16]d
-  %[17]s // running_control
+  %[16]s // running_control
 }

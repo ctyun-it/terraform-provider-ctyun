@@ -46,13 +46,14 @@ resource "ctyun_ebs" "ebs_test" {
 
 ### Optional
 
+- `auto_renew` (Boolean) 是否自动续订，此参数在包周期情况下才有效，包周期下默认不自动续期，支持更新
 - `az_name` (String) 可用区id，如果不填则默认使用provider ctyun中的az_name或环境变量中的CTYUN_AZ_NAME
 - `backup_id` (String) 云硬盘备份ID参数，有以下限制：从备份创建盘仅支持VBD模式；新盘容量不能小于备份源盘容量；不支持配置加密属性（自动与备份源盘保持一致）；备份状态必须是可用。
 - `cycle_count` (Number) 订购时长，该参数在cycle_type为month或year时才生效，当cycle_type=month，支持订购1-11个月；当cycle_type=year，支持订购1-5年
 - `delete_snap_with_ebs` (Boolean) 设置快照是否随云硬盘删除，true表示随盘删除，false表示不随盘删除
 - `encrypted` (Boolean) 是否加密盘； 共享盘、ISCSI模式磁盘、极速型SSD类型盘、XSSD系列盘不支持加密
 - `image_id` (String) 镜像ID，如果用镜像创建，只支持数据盘的私有镜像和共享镜像，所创建的数据盘的所在地域要与镜像源一致，容量不可小于镜像对应的磁盘容量。从镜像创建的数据盘不支持加密、ISCSI和FCSAN高级配置。
-- `labels` (Attributes List) 设置云硬盘标签，实际绑定标签的结果请查询云硬盘详情的labels返回值是否如预期。 (see [below for nested schema](#nestedatt--labels))
+- `labels` (Attributes Set) 设置云硬盘标签，实际绑定标签的结果请查询云硬盘详情的labels返回值是否如预期。支持更新 (see [below for nested schema](#nestedatt--labels))
 - `multi_attach` (Boolean) 是否共享云硬盘
 - `project_id` (String) 企业项目ID，如果不填则默认使用provider ctyun中的project_id或环境变量中的CTYUN_PROJECT_ID
 - `provisioned_iops` (Number) XSSD类型云硬盘的预配置IOPS值，最小值为1，最大值计算公式为“min(单盘最大IOPS，500*容量) - 基础性能IOPS”。 其他类型磁盘不支持此参数 具体取值范围如下：
@@ -75,8 +76,8 @@ resource "ctyun_ebs" "ebs_test" {
 
 Required:
 
-- `key` (String) 标签的key值，长度不能超过32个字符。
-- `value` (String) 标签的value值，长度不能超过32个字符。
+- `key` (String) 标签的key值，长度不能超过32个字符。支持更新
+- `value` (String) 标签的value值，长度不能超过32个字符。支持更新
 ## 导入
 
 使用以下语法支持导入：

@@ -20,7 +20,7 @@ resource "ctyun_subnet" "subnet_test" {
 resource "ctyun_ecs" "ecs_test2" {
   instance_name       = "tf-ecs-for-0709"
   display_name        = "tf-ecs-for-0709"
-  flavor_id           = data.ctyun_ecs_flavors.ecs_flavor_test.flavors[0].id
+  flavor_id           = local.available_flavor.id
   image_id            = data.ctyun_images.image_test.images[0].id
   system_disk_type    = "SATA"
   system_disk_size    = 40
@@ -62,10 +62,15 @@ data "ctyun_ecs_flavors" "ecs_flavor_test" {
   arch   = "x86"
 }
 
+locals {
+  available_flavor = [for f in data.ctyun_ecs_flavors.ecs_flavor_test.flavors : f if f.available == true][0]
+}
+
+
 resource "ctyun_ecs" "ecs_test" {
   instance_name       = "tf-ecs-for-0627-1"
   display_name        = "tf-ecs-for-0627-1"
-  flavor_id           = data.ctyun_ecs_flavors.ecs_flavor_test.flavors[0].id
+  flavor_id           = local.available_flavor.id
   image_id            = data.ctyun_images.image_test.images[0].id
   system_disk_type    = "SATA"
   system_disk_size    = 40

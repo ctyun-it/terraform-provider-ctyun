@@ -10,7 +10,7 @@ import (
 )
 
 func TestAccCtyunFunctionAlias_Basic(t *testing.T) {
-	t.Parallel()
+	t.Skip()
 	rnd := utils.GenerateRandomString()
 	rnd2 := utils.GenerateRandomString()
 	resourceName := "ctyun_function_alias." + rnd

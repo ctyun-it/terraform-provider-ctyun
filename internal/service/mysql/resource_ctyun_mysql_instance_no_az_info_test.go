@@ -27,7 +27,6 @@ func TestAccCtyunMysqlNoAzInfoInstance(t *testing.T) {
 	storageType := "SATA"
 	storageSpace := 100
 	updatedStorageSpace := 120
-	backupStorageSpace := `backup_storage_space=120`
 	flavorName := dependence.flavorName
 
 	resource.Test(t, resource.TestCase{
@@ -56,7 +55,7 @@ func TestAccCtyunMysqlNoAzInfoInstance(t *testing.T) {
 			},
 			// Step 2：不传AZ，将一主一备扩容为一主两备，同时扩容主备磁盘。
 			{
-				Config: utils.LoadTestCase(resourceFile, rnd, cycleType, vpcID, subnetID, securityGroupID, name1, password, "", "", flavorName, updateProdID, "", storageType, updatedStorageSpace, "", "", backupStorageSpace),
+				Config: utils.LoadTestCase(resourceFile, rnd, cycleType, vpcID, subnetID, securityGroupID, name1, password, "", "", flavorName, updateProdID, "", storageType, updatedStorageSpace, "", ""),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet(resourceName, "instance_id"),
 					resource.TestCheckResourceAttr(resourceName, "name", name1),
@@ -70,7 +69,7 @@ func TestAccCtyunMysqlNoAzInfoInstance(t *testing.T) {
 			},
 			// Step 3：销毁完成无AZ节点扩容和磁盘扩容验证的实例。
 			{
-				Config:  utils.LoadTestCase(resourceFile, rnd, cycleType, vpcID, subnetID, securityGroupID, name1, password, "", "", flavorName, updateProdID, "", storageType, updatedStorageSpace, "", "", backupStorageSpace),
+				Config:  utils.LoadTestCase(resourceFile, rnd, cycleType, vpcID, subnetID, securityGroupID, name1, password, "", "", flavorName, updateProdID, "", storageType, updatedStorageSpace, "", ""),
 				Destroy: true,
 			},
 		},

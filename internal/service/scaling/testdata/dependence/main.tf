@@ -83,7 +83,7 @@ resource "ctyun_keypair" "scaling_test" {
 resource "ctyun_scaling_config" "config_test" {
   name            = "sc-for-policy"
   image_id        =  local.image_id
-  flavor_name     = data.ctyun_ecs_flavors.ecs_flavor_test.flavors[0].name
+  flavor_name     =  local.available_flavor.name
   use_floatings   = "disable"
   login_mode      = "key_pair"
   key_pair_id     = ctyun_keypair.scaling_test.id
@@ -96,7 +96,7 @@ resource "ctyun_scaling_config" "config_test" {
 resource "ctyun_scaling_config" "config_test1" {
   name            = "sc-for-policy1"
   image_id        =  local.image_id
-  flavor_name     = data.ctyun_ecs_flavors.ecs_flavor_test.flavors[0].name
+  flavor_name     = local.available_flavor.name
   use_floatings   = "disable"
   login_mode      = "key_pair"
   key_pair_id     = ctyun_keypair.scaling_test.id
@@ -136,10 +136,16 @@ data "ctyun_ecs_flavors" "ecs_flavor_test2" {
   arch   = "x86"
 }
 
+locals {
+  available_flavor = [for f in data.ctyun_ecs_flavors.ecs_flavor_test.flavors : f if f.available == true][0]
+  available_flavor2 = [for f in data.ctyun_ecs_flavors.ecs_flavor_test2.flavors : f if f.available == true][0]
+}
+
+
 resource "ctyun_ecs" "ecs_test" {
   instance_name       = "tf-ecs-for-scaling-ecs1"
   display_name        = "tf-ecs-for-scaling-ecs1"
-  flavor_id           = data.ctyun_ecs_flavors.ecs_flavor_test.flavors[0].id
+  flavor_id           = local.available_flavor.id
   image_id            = data.ctyun_images.image_test.images[0].id
   system_disk_type    = "SATA"
   system_disk_size    = 40
@@ -159,7 +165,7 @@ variable "password" {
 resource "ctyun_ecs" "ecs_test1" {
   instance_name       = "tf-ecs-for-scaling-ecs2"
   display_name        = "tf-ecs-for-scaling-ecs2"
-  flavor_id           = data.ctyun_ecs_flavors.ecs_flavor_test.flavors[0].id
+  flavor_id           = local.available_flavor.id
   image_id            = data.ctyun_images.image_test.images[0].id
   system_disk_type    = "SATA"
   system_disk_size    = 40
@@ -174,7 +180,7 @@ resource "ctyun_ecs" "ecs_test1" {
 resource "ctyun_ecs" "ecs_test2" {
   instance_name       = "tf-ecs-for-scaling-ecs3"
   display_name        = "tf-ecs-for-scaling-ecs3"
-  flavor_id           = data.ctyun_ecs_flavors.ecs_flavor_test.flavors[0].id
+  flavor_id           = local.available_flavor.id
   image_id            = data.ctyun_images.image_test.images[0].id
   system_disk_type    = "SATA"
   system_disk_size    = 40
@@ -189,7 +195,7 @@ resource "ctyun_ecs" "ecs_test2" {
 resource "ctyun_ecs" "ecs_test3" {
   instance_name       = "tf-ecs-for-scaling-ecs4"
   display_name        = "tf-ecs-for-scaling-ecs4"
-  flavor_id           = data.ctyun_ecs_flavors.ecs_flavor_test.flavors[0].id
+  flavor_id           = local.available_flavor.id
   image_id            = data.ctyun_images.image_test.images[0].id
   system_disk_type    = "SATA"
   system_disk_size    = 40

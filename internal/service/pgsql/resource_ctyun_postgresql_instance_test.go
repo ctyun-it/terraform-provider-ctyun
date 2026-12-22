@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-
 	"github.com/ctyun-it/terraform-provider-ctyun/internal/service"
 	"github.com/ctyun-it/terraform-provider-ctyun/internal/utils"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -24,7 +23,7 @@ func TestAccCtyunPgsqlInstance(t *testing.T) {
 	datasourceFile := "datasource_ctyun_pgsql_instances.tf"
 
 	cycleType := "on_demand"
-	prodId := 10003011
+	prodId := 10003033
 	storageType := "SSD"
 	backupStorageType := `backup_storage_type="SATA"`
 	StorageSpace := 100
@@ -47,7 +46,7 @@ func TestAccCtyunPgsqlInstance(t *testing.T) {
 
 	updatedName := "pgsql-new" + utils.GenerateRandomString()
 	//updatedSecurityGroupID := dependence.securityGroupID2
-	updatedProdID := 10003012
+	updatedProdID := 10003034
 	updatedStorageSpace := 120
 	updatedAzInfo := fmt.Sprintf(`availability_zone_info=[{"availability_zone_name":"%s", "availability_zone_count":1, "node_type":"slave"}]`, azName)
 	updatedBackupStorageSpace := fmt.Sprintf(`backup_storage_space="%d"`, updatedStorageSpace)
@@ -72,7 +71,7 @@ func TestAccCtyunPgsqlInstance(t *testing.T) {
 					resource.TestCheckResourceAttrSet(resourceName, "id"),
 					resource.TestCheckResourceAttr(resourceName, "name", name),
 					resource.TestCheckResourceAttr(resourceName, "cycle_type", cycleType),
-					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003011)),
+					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003033)),
 					resource.TestCheckResourceAttr(resourceName, "flavor_name", flavorName),
 					resource.TestCheckResourceAttr(resourceName, "vip", vip)),
 			},
@@ -93,7 +92,7 @@ func TestAccCtyunPgsqlInstance(t *testing.T) {
 					resource.TestCheckResourceAttrSet(resourceName, "id"),
 					resource.TestCheckResourceAttr(resourceName, "name", updatedName),
 					resource.TestCheckResourceAttr(resourceName, "cycle_type", cycleType),
-					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003011)),
+					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003033)),
 					resource.TestCheckResourceAttr(resourceName, "security_group_id", updatedSecurityGroupID),
 					resource.TestCheckResourceAttr(resourceName, "storage_space", fmt.Sprintf("%d", StorageSpace)),
 					resource.TestCheckResourceAttr(resourceName, "flavor_name", updatedFlavorName),
@@ -107,7 +106,7 @@ func TestAccCtyunPgsqlInstance(t *testing.T) {
 					resource.TestCheckResourceAttrSet(resourceName, "id"),
 					resource.TestCheckResourceAttr(resourceName, "name", updatedName),
 					resource.TestCheckResourceAttr(resourceName, "cycle_type", cycleType),
-					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003011)),
+					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003033)),
 					resource.TestCheckResourceAttr(resourceName, "security_group_id", updatedSecurityGroupID),
 					resource.TestCheckResourceAttr(resourceName, "storage_space", fmt.Sprintf("%d", StorageSpace)),
 					resource.TestCheckResourceAttr(resourceName, "backup_storage_space", fmt.Sprintf("%d", updatedStorageSpace)),
@@ -121,7 +120,7 @@ func TestAccCtyunPgsqlInstance(t *testing.T) {
 					resource.TestCheckResourceAttrSet(resourceName, "id"),
 					resource.TestCheckResourceAttr(resourceName, "name", updatedName),
 					resource.TestCheckResourceAttr(resourceName, "cycle_type", cycleType),
-					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003011)),
+					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003033)),
 					resource.TestCheckResourceAttr(resourceName, "security_group_id", updatedSecurityGroupID),
 					resource.TestCheckResourceAttr(resourceName, "storage_space", fmt.Sprintf("%d", updatedStorageSpace)),
 				),
@@ -134,7 +133,7 @@ func TestAccCtyunPgsqlInstance(t *testing.T) {
 					resource.TestCheckResourceAttrSet(resourceName, "id"),
 					resource.TestCheckResourceAttr(resourceName, "name", updatedName),
 					resource.TestCheckResourceAttr(resourceName, "cycle_type", cycleType),
-					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003012)),
+					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003034)),
 					resource.TestCheckResourceAttr(resourceName, "security_group_id", updatedSecurityGroupID),
 				),
 			},
@@ -146,7 +145,7 @@ func TestAccCtyunPgsqlInstance(t *testing.T) {
 					resource.TestCheckResourceAttrSet(resourceName, "id"),
 					resource.TestCheckResourceAttr(resourceName, "name", updatedName),
 					resource.TestCheckResourceAttr(resourceName, "cycle_type", cycleType),
-					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003012)),
+					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003034)),
 					resource.TestCheckResourceAttr(resourceName, "security_group_id", updatedSecurityGroupID),
 				),
 			},
@@ -158,7 +157,7 @@ func TestAccCtyunPgsqlInstance(t *testing.T) {
 					resource.TestCheckResourceAttrSet(resourceName, "id"),
 					resource.TestCheckResourceAttr(resourceName, "name", updatedName),
 					resource.TestCheckResourceAttr(resourceName, "cycle_type", cycleType),
-					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003012)),
+					resource.TestCheckResourceAttr(resourceName, "prod_id", fmt.Sprintf("%d", 10003034)),
 					resource.TestCheckResourceAttr(resourceName, "security_group_id", updatedSecurityGroupID),
 				),
 			},
@@ -224,7 +223,7 @@ func TestAccCtyunPgsqlInstanceNoAZInfo(t *testing.T) {
 
 	cycleType := "on_demand"
 	flavorName := dependence.flavorName
-	prodId := 10003013
+	prodId := 10003033
 	storageType := "SSD"
 	backupStorageType := `backup_storage_type = "SATA"`
 	storageSpace := 100
@@ -235,7 +234,7 @@ func TestAccCtyunPgsqlInstanceNoAZInfo(t *testing.T) {
 	securityGroupID := dependence.securityGroupID
 	backupStorageSpace := `backup_storage_space=100`
 
-	updatedProdId := 10003014
+	updatedProdId := 10003034
 	updatedStorageSpace := 150
 	updatedBackupStorageSpace := `backup_storage_space = 200`
 	updatedFlavorName := dependence.flavorName2
@@ -319,7 +318,7 @@ func TestAccCtyunPgsqlInstanceNoAZ2Info(t *testing.T) {
 
 	cycleType := "on_demand"
 	flavorName := dependence.flavorName
-	prodId := 10003027
+	prodId := 10003035
 	storageType := "SSD"
 	backupStorageType := `backup_storage_type="SAS"`
 	storageSpace := 100

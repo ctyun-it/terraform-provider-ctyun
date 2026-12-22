@@ -25,7 +25,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -275,25 +274,6 @@ func (c *CtyunMysqlInstance) Schema(ctx context.Context, request resource.Schema
 					int32validator.Between(100, 32768),
 				},
 			},
-			"backup_storage_type": schema.StringAttribute{
-				Optional:    true,
-				Description: "备份空间磁盘存储类型：SSD=超高IO，SATA=普通IO，SAS=高IO",
-				Validators: []validator.String{
-					stringvalidator.OneOf(business.StorageTypeSSD, business.StorageTypeSATA, business.StorageTypeSAS),
-				},
-				PlanModifiers: []planmodifier.String{
-					explanmodifier.NullIgnoreString(),
-				},
-			},
-			"backup_storage_space": schema.Int32Attribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "备份存储空间(单位:G，范围100,32768)，若storage_space和backup_storage_space都不为空，优先升配备份节点存储空间，支持更新",
-				Validators: []validator.Int32{
-					int32validator.Between(100, 32768),
-				},
-				Default: int32default.StaticInt32(100),
-			},
 			"availability_zone_info": schema.ListNestedAttribute{
 				Optional:    true,
 				Description: "可用区信息，支持更新。需要根据prod_id而定。创建阶段，需要指定master和slave的所在az。例：若一主一备，需要传参：[｛'availability_zone_name':'xxxx', 'availability_zone_count':1,node_type:'master'｝,｛'availability_zone_name':'xxxx', 'availability_zone_count':1,node_type:'slave'｝]；在更新阶段，仅需要填写扩容部分的AZ信息。例：将单节点扩容至1主2备，[{'availability_zone_name':'xxxx', 'availability_zone_count':2,node_type:'slave'}]",
@@ -531,10 +511,6 @@ func (c *CtyunMysqlInstance) Update(ctx context.Context, request resource.Update
 		state.AutoRenew = plan.AutoRenew
 		response.Diagnostics.AddWarning("auto_renew的更新仅写入状态文件", "在import时，状态文件中auto_renew为null，允许用模板中的值进行一次更新，该更新不触发远程调用")
 	}
-	if !plan.BackupStorageType.IsUnknown() && !plan.BackupStorageType.IsNull() && state.BackupStorageType.IsNull() {
-		state.BackupStorageType = plan.BackupStorageType
-		response.Diagnostics.AddWarning("backup_storage_type的更新仅写入状态文件", "在import时，状态文件中backup_storage_type为null，允许用模板中的值进行一次更新，该更新不触发远程调用")
-	}
 	if !plan.FlavorName.IsUnknown() && !plan.FlavorName.IsNull() && state.FlavorName.IsNull() {
 		state.FlavorName = plan.FlavorName
 		response.Diagnostics.AddWarning("flavor_name的更新仅写入状态文件", "在import时，状态文件中flavor_name为null，允许用模板中的值进行一次更新，该更新不触发远程调用")
@@ -683,18 +659,19 @@ func (c *CtyunMysqlInstance) checkSpec(ctx context.Context, plan *CtyunMysqlInst
 func (c *CtyunMysqlInstance) createMysqlInstance(ctx context.Context, config *CtyunMysqlInstanceConfig) (err error) {
 	cycleType := config.CycleType.ValueString()
 	params := &mysql.TeledbCreateRequest{
-		BillMode:    business.MysqlBillMode[cycleType],
-		RegionId:    config.RegionID.ValueString(),
-		ProdVersion: config.prodVersion,
-		VpcId:       config.VpcID.ValueString(),
-		HostType:    config.hostType,
-		SubnetId:    config.SubnetID.ValueString(),
-		Name:        config.Name.ValueString(),
-		Period:      config.CycleCount.ValueInt32(),
-		Count:       1,
-		CpuType:     business.MysqlCpuTypeDict[config.cpuType],
-		OsType:      business.MysqlOSTypeDict[config.osType],
-		ProdId:      config.prodId,
+		BillMode:          business.MysqlBillMode[cycleType],
+		RegionId:          config.RegionID.ValueString(),
+		ProdVersion:       config.prodVersion,
+		VpcId:             config.VpcID.ValueString(),
+		HostType:          config.hostType,
+		SubnetId:          config.SubnetID.ValueString(),
+		Name:              config.Name.ValueString(),
+		Period:            config.CycleCount.ValueInt32(),
+		Count:             1,
+		CpuType:           business.MysqlCpuTypeDict[config.cpuType],
+		OsType:            business.MysqlOSTypeDict[config.osType],
+		BackupStorageType: "os",
+		ProdId:            config.prodId,
 	}
 	params.SecurityGroupId = config.SecurityGroupID.ValueString()
 	if !config.Password.IsNull() && !config.Password.IsUnknown() {
@@ -718,12 +695,6 @@ func (c *CtyunMysqlInstance) createMysqlInstance(ctx context.Context, config *Ct
 	mysqlNodeInfo.StorageType = config.StorageType.ValueString()
 	mysqlNodeInfo.StorageSpace = config.StorageSpace.ValueInt32()
 	mysqlNodeInfo.ProdPerformanceSpec = config.prodPerformanceSpec
-	backupStorageType := config.BackupStorageType.ValueString()
-	if backupStorageType == "" {
-		backupStorageType = business.StorageTypeSATA
-	}
-	mysqlNodeInfo.BackupStorageType = backupStorageType
-	mysqlNodeInfo.BackupStorageSpace = config.BackupStorageSpace.ValueInt32()
 	mysqlNodeInfo.Disks = 1
 	// 处理availabilityZoneInfo可用区信息
 	var availabilityZoneInfos []mysql.AvailabilityZoneInfoRequest
@@ -834,7 +805,6 @@ func (c *CtyunMysqlInstance) getAndMergeMysqlInstance(ctx context.Context, confi
 	}
 	config.StorageSpace = types.Int32Value(returnOjb.DiskSize)
 	config.StorageType = types.StringValue(returnOjb.DiskType)
-	config.BackupStorageSpace = types.Int32Value(returnOjb.BackupDiskSize)
 	config.VpcID = types.StringValue(returnOjb.VpcId)
 	config.SubnetID = types.StringValue(returnOjb.SubnetId)
 	config.SecurityGroupID = types.StringValue(returnOjb.SecurityGroupId)
@@ -1057,20 +1027,6 @@ func (c *CtyunMysqlInstance) updateMysqlInstance(ctx context.Context, state *Cty
 	upgradeHeader := &mysql.TeledbUpgradeRequestHeader{}
 	if plan.ProjectID.ValueString() != "" {
 		upgradeHeader.ProjectID = plan.ProjectID.ValueStringPointer()
-	}
-
-	// 若BackupStorageSpace不为空，触发备节点扩容存储空间
-	if plan.BackupStorageSpace.ValueInt32() != 0 && state.BackupStorageSpace.ValueInt32() != plan.BackupStorageSpace.ValueInt32() {
-		upgradeParams.DiskVolume = plan.BackupStorageSpace.ValueInt32Pointer()
-		backupNodeType := business.PgsqlStorageTypeBackUp
-		upgradeParams.NodeType = &backupNodeType
-
-		err = c.upgradeMysqlStorage(ctx, state, plan, upgradeParams, upgradeHeader)
-		if err != nil {
-			return
-		}
-		upgradeParams.DiskVolume = nil
-		upgradeParams.NodeType = &nodeType
 	}
 
 	// 若StorageSpace不为空，触发主节点扩容存储空间
@@ -1612,12 +1568,11 @@ type CtyunMysqlInstanceConfig struct {
 	SecurityGroupStatus         types.Int32  `tfsdk:"security_group_status"`          // 安全组状态 0->normal, 1->changing, 2->deleted
 	StorageType                 types.String `tfsdk:"storage_type"`                   // 存储类型：SSD, SATA, SAS, SSD-genric, FAST-SSD
 	StorageSpace                types.Int32  `tfsdk:"storage_space"`                  // 存储空间（单位：GB，范围100到32768）
-	BackupStorageType           types.String `tfsdk:"backup_storage_type"`            // 备份存储空间磁盘类型
-	BackupStorageSpace          types.Int32  `tfsdk:"backup_storage_space"`           // 备份节点，存储空间扩容使用
-	AvailabilityZoneInfo        types.List   `tfsdk:"availability_zone_info"`         // 可用区信息
-	RunningControl              types.String `tfsdk:"running_control"`                //
-	ProdOrderStatus             types.Int32  `tfsdk:"prod_order_status"`
-	ID                          types.String `tfsdk:"id"` // 实例id
+
+	AvailabilityZoneInfo types.List   `tfsdk:"availability_zone_info"` // 可用区信息
+	RunningControl       types.String `tfsdk:"running_control"`        //
+	ProdOrderStatus      types.Int32  `tfsdk:"prod_order_status"`
+	ID                   types.String `tfsdk:"id"` // 实例id
 
 	osType              string
 	prodId              int64

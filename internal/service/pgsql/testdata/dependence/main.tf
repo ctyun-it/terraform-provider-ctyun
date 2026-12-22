@@ -52,7 +52,7 @@ resource "ctyun_eip" "eip_test" {
 
 resource "ctyun_postgresql_instance" "test" {
   cycle_type            = "on_demand"
-  prod_id               = 10003011
+  prod_id               = 10003033
   flavor_name           = local.flavor_name
   storage_type          = "SSD"
   storage_space         = 100
