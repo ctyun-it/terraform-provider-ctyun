@@ -169,7 +169,7 @@ func (c *ctyunVpcRouteTable) Create(ctx context.Context, request resource.Create
 	if err != nil {
 		return
 	}
-	plan.RouteTableID = types.StringValue(routeTableID)
+	plan.ID = types.StringValue(routeTableID)
 	// 反查信息
 	err = c.getAndMerge(ctx, &plan)
 	if err != nil {
@@ -296,7 +296,7 @@ func (c *ctyunVpcRouteTable) ImportState(ctx context.Context, request resource.I
 	}
 
 	cfg.RegionID = types.StringValue(regionID)
-	cfg.RouteTableID = types.StringValue(routeTableID)
+	cfg.ID = types.StringValue(routeTableID)
 	// 查询远端
 	err = c.getAndMerge(ctx, &cfg)
 	if err != nil {
@@ -336,7 +336,7 @@ func (c *ctyunVpcRouteTable) create(ctx context.Context, plan CtyunVpcRouteTable
 			err = common.InvalidReturnObjError
 			return
 		}
-		routeTableID = *resp.ReturnObj.Id
+		routeTableID = utils.SecString(resp.ReturnObj.Id)
 	} else {
 		params := &ctvpc.CtvpcCreateGatewayRouteTableRequest{
 			ClientToken: uuid.NewString(),
@@ -396,7 +396,7 @@ func (c *ctyunVpcRouteTable) create(ctx context.Context, plan CtyunVpcRouteTable
 
 // getAndMerge 从远端查询
 func (c *ctyunVpcRouteTable) getAndMerge(ctx context.Context, plan *CtyunVpcRouteTableConfig) (err error) {
-	routeTableID, regionID := plan.RouteTableID.ValueString(), plan.RegionID.ValueString()
+	routeTableID, regionID := plan.ID.ValueString(), plan.RegionID.ValueString()
 	params := &ctvpc.CtvpcShowRouteTableRequest{
 		RegionID:     regionID,
 		RouteTableID: routeTableID,
@@ -427,13 +427,13 @@ func (c *ctyunVpcRouteTable) getAndMerge(ctx context.Context, plan *CtyunVpcRout
 		plan.BindGateway = types.BoolValue(false)
 		plan.RouteType = types.StringValue("subnet") // Subnet
 	}
-	plan.ID = plan.RouteTableID
+	plan.RouteTableID = plan.ID
 	return
 }
 
 // update 更新路由表
 func (c *ctyunVpcRouteTable) update(ctx context.Context, plan, state *CtyunVpcRouteTableConfig) (err error) {
-	routeTableID, regionID, name := state.RouteTableID.ValueString(), state.RegionID.ValueString(), plan.Name.ValueString()
+	routeTableID, regionID, name := state.ID.ValueString(), state.RegionID.ValueString(), plan.Name.ValueString()
 	if !plan.Name.Equal(state.Name) {
 		params := &ctvpc.CtvpcUpdateRouteTableAttributeRequest{
 			ClientToken:  uuid.NewString(),
@@ -472,7 +472,7 @@ func (c *ctyunVpcRouteTable) update(ctx context.Context, plan, state *CtyunVpcRo
 				ClientToken:  uuid.NewString(),
 				RegionID:     plan.RegionID.ValueString(),
 				Ipv4GwID:     ipv4GwID,
-				RouteTableID: plan.RouteTableID.ValueString(),
+				RouteTableID: plan.ID.ValueString(),
 			}
 			var respIpv4 *ctvpc.CtvpcIpv4GwBindRouteTableResponse
 			respIpv4, err = c.meta.Apis.SdkCtVpcApis.CtvpcIpv4GwBindRouteTableApi.Do(ctx, c.meta.SdkCredential, paramsIpv4)
@@ -504,7 +504,7 @@ func (c *ctyunVpcRouteTable) update(ctx context.Context, plan, state *CtyunVpcRo
 
 // delete 删除路由表
 func (c *ctyunVpcRouteTable) delete(ctx context.Context, plan CtyunVpcRouteTableConfig) (err error) {
-	routeTableID, regionID := plan.RouteTableID.ValueString(), plan.RegionID.ValueString()
+	routeTableID, regionID := plan.ID.ValueString(), plan.RegionID.ValueString()
 	params := &ctvpc.CtvpcDeleteRouteTableRequest{
 		RegionID:     regionID,
 		RouteTableID: routeTableID,

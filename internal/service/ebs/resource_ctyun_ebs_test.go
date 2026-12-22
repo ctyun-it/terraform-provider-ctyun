@@ -438,3 +438,115 @@ func TestAccCtyunEbsExtra(t *testing.T) {
 	},
 	)
 }
+
+func TestAccCtyunEbsLabelsAutoRenew(t *testing.T) {
+	rnd := utils.GenerateRandomString()
+	resourceName := "ctyun_ebs." + rnd
+	resourceFile := "resource_ctyun_ebs_labels_autorenew.tf"
+	initName := "init-ebs-la-" + rnd
+	initSize := 60
+
+	resource.Test(t, resource.TestCase{
+		CheckDestroy: func(s *terraform.State) error {
+			_, exists := s.RootModule().Resources[resourceName]
+			if exists {
+				return fmt.Errorf("resource destroy failed")
+			}
+			return nil
+		},
+		ProtoV6ProviderFactories: service.GetTestAccProtoV6ProviderFactories(),
+		Steps: []resource.TestStep{
+			// 创建：带 2 个标签 + auto_renew = false
+			{
+				Config: utils.LoadTestCase(
+					resourceFile, rnd,
+					initName,
+					initSize,
+					`false`,
+					`labels = [
+						{ key = "env", value = "test" },
+						{ key = "team", value = "devops" },
+					]`,
+				),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "name", initName),
+					resource.TestCheckResourceAttr(resourceName, "size", strconv.Itoa(initSize)),
+					resource.TestCheckResourceAttr(resourceName, "auto_renew", "false"),
+					resource.TestCheckResourceAttr(resourceName, "labels.#", "2"),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceName, "labels.*", map[string]string{
+						"key":   "env",
+						"value": "test",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceName, "labels.*", map[string]string{
+						"key":   "team",
+						"value": "devops",
+					}),
+				),
+			},
+			// 更新：auto_renew 改为 true，标签增加为 3 个
+			{
+				Config: utils.LoadTestCase(
+					resourceFile, rnd,
+					initName,
+					initSize,
+					`true`,
+					`labels = [
+						{ key = "env", value = "test" },
+						{ key = "team", value = "devops" },
+						{ key = "project", value = "terraform" },
+					]`,
+				),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "auto_renew", "true"),
+					resource.TestCheckResourceAttr(resourceName, "labels.#", "3"),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceName, "labels.*", map[string]string{
+						"key":   "env",
+						"value": "test",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceName, "labels.*", map[string]string{
+						"key":   "team",
+						"value": "devops",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceName, "labels.*", map[string]string{
+						"key":   "project",
+						"value": "terraform",
+					}),
+				),
+			},
+			// 更新：标签减少为 1 个
+			{
+				Config: utils.LoadTestCase(
+					resourceFile, rnd,
+					initName,
+					initSize,
+					`true`,
+					`labels = [
+						{ key = "env", value = "production" },
+					]`,
+				),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "auto_renew", "true"),
+					resource.TestCheckResourceAttr(resourceName, "labels.#", "1"),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceName, "labels.*", map[string]string{
+						"key":   "env",
+						"value": "production",
+					}),
+				),
+			},
+			// 销毁
+			{
+				Config: utils.LoadTestCase(
+					resourceFile, rnd,
+					initName,
+					initSize,
+					`true`,
+					`labels = [
+						{ key = "env", value = "production" },
+					]`,
+				),
+				Destroy: true,
+			},
+		},
+	},
+	)
+}

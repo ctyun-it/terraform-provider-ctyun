@@ -20,13 +20,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"reflect"
 	"regexp"
 	"strings"
 )
@@ -250,36 +251,33 @@ func (c *ctyunEbs) Schema(_ context.Context, _ resource.SchemaRequest, response 
 					stringvalidator.UTF8LengthAtLeast(1),
 				},
 			},
-			"labels": schema.ListNestedAttribute{
+			"labels": schema.SetNestedAttribute{
 				Optional:    true,
-				Description: "设置云硬盘标签，实际绑定标签的结果请查询云硬盘详情的labels返回值是否如预期。",
-				PlanModifiers: []planmodifier.List{
-					listplanmodifier.RequiresReplace(),
-				},
+				Description: "设置云硬盘标签，实际绑定标签的结果请查询云硬盘详情的labels返回值是否如预期。支持更新",
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"key": schema.StringAttribute{
 							Required:    true,
-							Description: "标签的key值，长度不能超过32个字符。",
+							Description: "标签的key值，长度不能超过32个字符。支持更新",
 							Validators: []validator.String{
 								stringvalidator.LengthBetween(1, 32),
-							},
-							PlanModifiers: []planmodifier.String{
-								stringplanmodifier.RequiresReplace(),
 							},
 						},
 						"value": schema.StringAttribute{
 							Required:    true,
-							Description: "标签的value值，长度不能超过32个字符。",
+							Description: "标签的value值，长度不能超过32个字符。支持更新",
 							Validators: []validator.String{
 								stringvalidator.LengthBetween(1, 32),
-							},
-							PlanModifiers: []planmodifier.String{
-								stringplanmodifier.RequiresReplace(),
 							},
 						},
 					},
 				},
+			},
+			"auto_renew": schema.BoolAttribute{
+				Optional:    true,
+				Computed:    true,
+				Default:     booldefault.StaticBool(false),
+				Description: "是否自动续订，此参数在包周期情况下才有效，包周期下默认不自动续期，支持更新",
 			},
 		},
 	}
@@ -337,6 +335,13 @@ func (c *ctyunEbs) Create(ctx context.Context, request resource.CreateRequest, r
 	}
 	if !plan.DeleteSnapWithEbs.IsUnknown() && !plan.DeleteSnapWithEbs.IsNull() {
 		params.DeleteSnapWithEbs = plan.DeleteSnapWithEbs.ValueBoolPointer()
+	}
+	if !onDemand {
+		autoRenewStatus := int32(0)
+		if plan.AutoRenew.ValueBool() {
+			autoRenewStatus = 1
+		}
+		params.AutoRenewStatus = &autoRenewStatus
 	}
 	resp, err2 := c.meta.Apis.SdkCtEbsApis.EbsNewEbsApi.Do(ctx, c.meta.SdkCredential, params)
 	if err2 != nil {
@@ -465,6 +470,20 @@ func (c *ctyunEbs) Update(ctx context.Context, request resource.UpdateRequest, r
 		state.DeleteSnapWithEbs = plan.DeleteSnapWithEbs
 	}
 
+	// 更新标签
+	err = c.updateLabels(ctx, state, plan)
+	if err != nil {
+		response.Diagnostics.AddError(err.Error(), err.Error())
+		return
+	}
+
+	// 更新自动续订
+	err = c.updateAutoRenew(ctx, state, plan)
+	if err != nil {
+		response.Diagnostics.AddError(err.Error(), err.Error())
+		return
+	}
+
 	instance, ctyunRequestError := c.getAndMergeEbs(ctx, state)
 	if ctyunRequestError != nil {
 		response.Diagnostics.AddError(ctyunRequestError.Error(), ctyunRequestError.Error())
@@ -513,6 +532,93 @@ func (c *ctyunEbs) updateDeletePolicy(ctx context.Context, plan, state CtyunEbsC
 
 	return
 }
+
+// updateLabels 更新云硬盘标签
+func (c *ctyunEbs) updateLabels(ctx context.Context, state, plan CtyunEbsConfig) error {
+	// 如果标签没有变化，则无需更新
+	if reflect.DeepEqual(state.Labels, plan.Labels) {
+		return nil
+	}
+
+	regionId := state.RegionId.ValueString()
+	diskId := state.Id.ValueString()
+
+	// 计算需要删除和添加的标签
+	toDelete, toAdd := utils.DifferenceStructArray(state.Labels, plan.Labels)
+
+	// 删除标签
+	if len(toDelete) > 0 {
+		var labels []*ctebs2.EbsUpdateEbsLabelsLabelsRequest
+		for _, label := range toDelete {
+			labels = append(labels, &ctebs2.EbsUpdateEbsLabelsLabelsRequest{
+				Key:   label.Key.ValueString(),
+				Value: label.Value.ValueString(),
+			})
+		}
+
+		resp, err := c.meta.Apis.SdkCtEbsApis.EbsUpdateEbsLabelsApi.Do(ctx, c.meta.SdkCredential, &ctebs2.EbsUpdateEbsLabelsRequest{
+			RegionID: regionId,
+			DiskIDs:  diskId,
+			Action:   "UNBIND",
+			Labels:   labels,
+		})
+		if err != nil {
+			return err
+		}
+		if resp.StatusCode != nil && *resp.StatusCode == common.ErrorStatusCode {
+			return fmt.Errorf("API return error. Message: %s Description: %s", utils.SecString(resp.Message), utils.SecString(resp.Description))
+		}
+	}
+
+	// 添加标签
+	if len(toAdd) > 0 {
+		var labels []*ctebs2.EbsUpdateEbsLabelsLabelsRequest
+		for _, label := range toAdd {
+			labels = append(labels, &ctebs2.EbsUpdateEbsLabelsLabelsRequest{
+				Key:   label.Key.ValueString(),
+				Value: label.Value.ValueString(),
+			})
+		}
+
+		resp, err := c.meta.Apis.SdkCtEbsApis.EbsUpdateEbsLabelsApi.Do(ctx, c.meta.SdkCredential, &ctebs2.EbsUpdateEbsLabelsRequest{
+			RegionID: regionId,
+			DiskIDs:  diskId,
+			Action:   "BIND",
+			Labels:   labels,
+		})
+		if err != nil {
+			return err
+		}
+		if resp.StatusCode != nil && *resp.StatusCode == common.ErrorStatusCode {
+			return fmt.Errorf("API return error. Message: %s Description: %s", utils.SecString(resp.Message), utils.SecString(resp.Description))
+		}
+	}
+
+	return nil
+}
+
+func (c *ctyunEbs) updateAutoRenew(ctx context.Context, state, plan CtyunEbsConfig) (err error) {
+	if plan.AutoRenew.Equal(state.AutoRenew) {
+		return
+	}
+	if plan.CycleType.ValueString() == business.OrderCycleTypeOnDemand {
+		return
+	}
+	resp, err := c.meta.Apis.SdkCtEbsApis.EbsUpdateAutoRenewEbsApi.Do(ctx, c.meta.SdkCredential, &ctebs2.EbsUpdateAutoRenewEbsRequest{
+		RegionID:        state.RegionId.ValueString(),
+		DiskIDs:         state.Id.ValueString(),
+		AutoRenewStatus: map[bool]int32{true: 1, false: 0}[plan.AutoRenew.ValueBool()],
+	})
+	if err != nil {
+		return
+	}
+	if resp.StatusCode != nil && *resp.StatusCode == common.ErrorStatusCode {
+		err = fmt.Errorf("API return error. Message: %s Description: %s", utils.SecString(resp.Message), utils.SecString(resp.Description))
+		return
+	}
+	return
+}
+
 func (c *ctyunEbs) Delete(ctx context.Context, request resource.DeleteRequest, response *resource.DeleteResponse) {
 	var state CtyunEbsConfig
 	response.Diagnostics.Append(request.State.Get(ctx, &state)...)
@@ -669,6 +775,43 @@ func (c *ctyunEbs) getAndMergeEbs(ctx context.Context, cfg CtyunEbsConfig) (*Cty
 		cfg.DeleteSnapWithEbs = types.BoolValue(false)
 	}
 
+	// 设置标签信息（仅在 config 中配置了 labels 时回填，否则保持 null）
+	if cfg.Labels != nil {
+		if obj.Labels != nil {
+			labels := make([]Label, 0, len(obj.Labels))
+			for _, labelResp := range obj.Labels {
+				if labelResp != nil && labelResp.Key != "" && labelResp.Value != "" {
+					label := Label{
+						Key:   types.StringValue(labelResp.Key),
+						Value: types.StringValue(labelResp.Value),
+					}
+					labels = append(labels, label)
+				}
+			}
+			cfg.Labels = labels
+		} else {
+			cfg.Labels = []Label{}
+		}
+	}
+
+	// 查询自动续订配置（仅包周期）
+	if cfg.CycleType.ValueString() != business.OrderCycleTypeOnDemand {
+		autoRenewResp, err := c.meta.Apis.SdkCtEbsApis.EbsGetAutoRenewEbsApi.Do(ctx, c.meta.SdkCredential, &ctebs2.EbsGetAutoRenewEbsRequest{
+			RegionID: regionId,
+			DiskID:   cfg.Id.ValueString(),
+		})
+		if err != nil {
+			return nil, err
+		}
+		if autoRenewResp.StatusCode != nil && *autoRenewResp.StatusCode == common.NormalStatusCode && autoRenewResp.ReturnObj != nil && autoRenewResp.ReturnObj.AutoRenewStatus != nil {
+			cfg.AutoRenew = types.BoolValue(*autoRenewResp.ReturnObj.AutoRenewStatus == 1)
+		} else {
+			cfg.AutoRenew = types.BoolValue(false)
+		}
+	} else {
+		cfg.AutoRenew = types.BoolValue(false)
+	}
+
 	return &cfg, nil
 
 }
@@ -740,6 +883,7 @@ type CtyunEbsConfig struct {
 	ImageId           types.String `tfsdk:"image_id"`  // 镜像ID
 	BackupId          types.String `tfsdk:"backup_id"` // 云硬盘备份ID
 	Labels            []Label      `tfsdk:"labels"`    // 云硬盘标签
+	AutoRenew         types.Bool   `tfsdk:"auto_renew"`
 }
 
 type Label struct {

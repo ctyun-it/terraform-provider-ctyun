@@ -271,7 +271,7 @@ Required:
 
 - `cluster_name` (String) 集群名字
 - `cluster_series` (String) 集群系列，支持cce.standard（专有版），cce.managed（托管版），您可查看<a href="https://www.ctyun.cn/document/10083472/10892150">产品定义</a>
-- `cluster_version` (String) 集群版本，支持1.31.6，1.29.3，1.27.8，您可查看<a href="https://www.ctyun.cn/document/10083472/10650447">集群版本说明</a>
+- `cluster_version` (String) 集群版本，您可查看<a href="https://www.ctyun.cn/document/10083472/10650447">集群版本说明</a>
 - `cycle_type` (String) 订购周期类型，取值范围：month：按月，year：按年、on_demand：按需。当此值为month或者year时，cycle_count为必填
 - `end_port` (Number) 节点服务终止端口，可选范围30000-32767，startPort到endPort范围需大于20，支持更新
 - `kube_proxy` (String) kubeProxy类型：iptables或ipvs。您可查看<a href="https://www.ctyun.cn/document/10083472/10915725">iptables与IPVS如何选择</a>

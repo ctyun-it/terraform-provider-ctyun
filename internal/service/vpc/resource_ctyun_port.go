@@ -368,7 +368,7 @@ func (c *ctyunNetworkInterface) ImportState(ctx context.Context, request resourc
 		return
 	}
 	cfg.RegionId = types.StringValue(regionId)
-	cfg.NetworkInterfaceId = types.StringValue(id)
+	cfg.Id = types.StringValue(id)
 
 	// 查询网卡详细信息并更新状态
 	err = c.getAndMergePort(ctx, &cfg)
@@ -518,7 +518,7 @@ func (c *ctyunNetworkInterface) updateNetworkInterface(ctx context.Context, plan
 func (c *ctyunNetworkInterface) getNetworkInterfaceById(ctx context.Context, plan *CtyunNetworkInterfaceConfig) (networkInterface *ctvpc.CtvpcShowPortReturnObjResponse, err error) {
 	req := &ctvpc.CtvpcShowPortRequest{
 		RegionID:           plan.RegionId.ValueString(),
-		NetworkInterfaceID: plan.NetworkInterfaceId.ValueString(),
+		NetworkInterfaceID: plan.Id.ValueString(),
 	}
 
 	resp, err := c.meta.Apis.SdkCtVpcApis.CtvpcShowPortApi.Do(ctx, c.meta.SdkCredential, req)
@@ -547,7 +547,6 @@ func (c *ctyunNetworkInterface) getAndMergePort(ctx context.Context, plan *Ctyun
 		return
 	}
 	// 更新计划中的所有字段
-	plan.Id = types.StringPointerValue(networkInterface.NetworkInterfaceID)
 	plan.NetworkInterfaceId = types.StringPointerValue(networkInterface.NetworkInterfaceID)
 	plan.Name = types.StringPointerValue(networkInterface.NetworkInterfaceName)
 	plan.Description = types.StringPointerValue(networkInterface.Description)
@@ -616,7 +615,7 @@ func (c *ctyunNetworkInterface) delete(ctx context.Context, state CtyunNetworkIn
 	deleteReq := &ctvpc.CtvpcDeletePortRequest{
 		ClientToken:        uuid.NewString(),
 		RegionID:           state.RegionId.ValueString(),
-		NetworkInterfaceID: state.NetworkInterfaceId.ValueString(),
+		NetworkInterfaceID: state.Id.ValueString(),
 	}
 
 	// 调用API删除弹性网卡

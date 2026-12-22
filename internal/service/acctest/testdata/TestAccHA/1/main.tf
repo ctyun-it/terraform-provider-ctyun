@@ -43,6 +43,7 @@ data "ctyun_images" "image_test" {
   visibility = "public"
   page_no    = 1
   page_size  = 10
+  flavor_name = local.available_flavor.name
 }
 
 data "ctyun_ecs_flavors" "ecs_flavor_test" {
@@ -52,10 +53,15 @@ data "ctyun_ecs_flavors" "ecs_flavor_test" {
   arch    = "x86"
 }
 
+locals {
+  available_flavor = [for f in data.ctyun_ecs_flavors.ecs_flavor_test.flavors : f if f.available == true][0]
+  available_flavor2 = [for f in data.ctyun_ecs_flavors.ecs_flavor_test2.flavors : f if f.available == true][0]
+}
+
 resource "ctyun_ecs" "ecs_test" {
   instance_name    = "tf-ecs-gaokeyong-1"
   display_name     = "tf-ecs-gaokeyong-1"
-  flavor_id        = data.ctyun_ecs_flavors.ecs_flavor_test.flavors[0].id
+  flavor_id        = local.available_flavor.id
   image_id         = data.ctyun_images.image_test.images[0].id
   system_disk_type = "SATA"
   system_disk_size = 40
@@ -73,6 +79,7 @@ data "ctyun_images" "image_test2" {
   visibility = "public"
   page_no    = 1
   page_size  = 10
+  flavor_name = local.available_flavor2.name
 }
 
 data "ctyun_ecs_flavors" "ecs_flavor_test2" {
@@ -85,7 +92,7 @@ data "ctyun_ecs_flavors" "ecs_flavor_test2" {
 resource "ctyun_ecs" "ecs_test2" {
   instance_name    = "tf-ecs-gaokeyong-2"
   display_name     = "tf-ecs-gaokeyong-2"
-  flavor_id        = data.ctyun_ecs_flavors.ecs_flavor_test2.flavors[0].id
+  flavor_id        = local.available_flavor2.id
   image_id         = data.ctyun_images.image_test2.images[0].id
   system_disk_type = "SATA"
   system_disk_size = 40

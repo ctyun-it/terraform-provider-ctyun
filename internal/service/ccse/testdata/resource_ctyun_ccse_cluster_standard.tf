@@ -34,13 +34,13 @@ resource "ctyun_ccse_cluster" "%[1]s" {
     item_def_name =  "%[6]s"
 
     sys_disk = {
-      type = "XSSD-1"
+      type = "SSD"
       size = 100
     }
 
     data_disks = [
       {
-        type = "XSSD-1"
+        type = "SSD"
         size = 200
       }
     ]
@@ -67,13 +67,13 @@ resource "ctyun_ccse_cluster" "%[1]s" {
     ]
 
     sys_disk = {
-      type = "XSSD-1"
+      type = "SSD"
       size = 80
     }
 
     data_disks = [
       {
-        type = "XSSD-1"
+        type = "SSD"
         size = 150
       }
     ]

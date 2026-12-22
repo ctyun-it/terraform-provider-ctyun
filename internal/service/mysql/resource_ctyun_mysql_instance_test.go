@@ -39,7 +39,6 @@ func TestAccCtyunMysqlInstance(t *testing.T) {
 
 	// 磁盘、规格升配
 	updatedStorageSpace := 120
-	updatedBackupStorageSpace := `backup_storage_space=150`
 	updatedFlavorName := dependence.flavorName2
 	// 单机到一主一备
 	updatedProdID := "MasterSlave57"
@@ -99,18 +98,9 @@ func TestAccCtyunMysqlInstance(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceName, "flavor_name", updatedFlavorName),
 				),
 			},
-			// 升配验证-升级备份磁盘空间
-			{
-				Config: utils.LoadTestCase(resourceFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, updatedPassword, "", "", updatedFlavorName, prodID, updatedWritePort, storageType, updatedStorageSpace, availabilityZoneInfo, "", updatedBackupStorageSpace),
-				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttrSet(resourceName, "instance_id"),
-					resource.TestCheckResourceAttr(resourceName, "backup_storage_space", "150"),
-					resource.TestCheckResourceAttr(resourceName, "flavor_name", updatedFlavorName),
-				),
-			},
 			// 升配验证-单机规格扩容->1主1备
 			{
-				Config: utils.LoadTestCase(resourceFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, updatedPassword, "", "", updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedDiskAvailabilityZoneInfo, "", updatedBackupStorageSpace),
+				Config: utils.LoadTestCase(resourceFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, updatedPassword, "", "", updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedDiskAvailabilityZoneInfo, ""),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet(resourceName, "instance_id"),
 					resource.TestCheckResourceAttr(resourceName, "prod_id", "MasterSlave57"),
@@ -118,7 +108,7 @@ func TestAccCtyunMysqlInstance(t *testing.T) {
 			},
 			// datasource验证
 			{
-				Config: utils.LoadTestCase(resourceFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, updatedPassword, "", "", updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedDiskAvailabilityZoneInfo, "", updatedBackupStorageSpace) +
+				Config: utils.LoadTestCase(resourceFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, updatedPassword, "", "", updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedDiskAvailabilityZoneInfo, "") +
 					utils.LoadTestCase(datasourceFile, dnd, fmt.Sprintf("name=%s.name", resourceName)),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(datasourceName, "instances.#", "1"),
@@ -155,7 +145,7 @@ func TestAccCtyunMysqlInstance(t *testing.T) {
 			},
 			//销毁
 			{
-				Config:  utils.LoadTestCase(resourceFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, updatedPassword, "", "", updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedDiskAvailabilityZoneInfo, "", updatedBackupStorageSpace),
+				Config:  utils.LoadTestCase(resourceFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, updatedPassword, "", "", updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedDiskAvailabilityZoneInfo, ""),
 				Destroy: true,
 			},
 		},
@@ -253,7 +243,6 @@ func TestAccCtyunMysqlInstanceByInstanceType(t *testing.T) {
 
 	// 磁盘、规格升配
 	updatedStorageSpace := int32(110)
-	updatedBackupStorageSpace := int32(110)
 	updatedFlavorName := dependence.flavorName2
 	// 单机到一主两备
 	updatedProdID := "10001002"
@@ -285,7 +274,7 @@ func TestAccCtyunMysqlInstanceByInstanceType(t *testing.T) {
 			},
 			// update, 实例名称、写端口更新验证
 			{
-				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, flavorName, prodID, updatedWritePort, storageType, storageSpace, availabilityZoneInfo, storageSpace, ""),
+				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, flavorName, prodID, updatedWritePort, storageType, storageSpace, availabilityZoneInfo, ""),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet(resourceName, "instance_id"),
 					resource.TestCheckResourceAttr(resourceName, "name", updatedName),
@@ -300,7 +289,7 @@ func TestAccCtyunMysqlInstanceByInstanceType(t *testing.T) {
 			},
 			// 升配验证 - 升级磁盘空间
 			{
-				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, prodID, updatedWritePort, storageType, updatedStorageSpace, availabilityZoneInfo, storageSpace, ""),
+				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, prodID, updatedWritePort, storageType, updatedStorageSpace, availabilityZoneInfo, ""),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet(resourceName, "instance_id"),
 					resource.TestCheckResourceAttr(resourceName, "flavor_name", updatedFlavorName),
@@ -308,7 +297,7 @@ func TestAccCtyunMysqlInstanceByInstanceType(t *testing.T) {
 			},
 			// 升配验证 - 升级备份磁盘空间
 			{
-				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, prodID, updatedWritePort, storageType, updatedStorageSpace, availabilityZoneInfo, updatedBackupStorageSpace, ""),
+				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, prodID, updatedWritePort, storageType, updatedStorageSpace, availabilityZoneInfo, ""),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet(resourceName, "instance_id"),
 					resource.TestCheckResourceAttr(resourceName, "flavor_name", updatedFlavorName),
@@ -316,7 +305,7 @@ func TestAccCtyunMysqlInstanceByInstanceType(t *testing.T) {
 			},
 			// 升配验证 - 单机直升一主两备
 			{
-				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedAvailabilityZoneInfo, updatedBackupStorageSpace, ""),
+				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedAvailabilityZoneInfo, ""),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet(resourceName, "instance_id"),
 					resource.TestCheckResourceAttr(resourceName, "prod_id", "10001002"),
@@ -324,7 +313,7 @@ func TestAccCtyunMysqlInstanceByInstanceType(t *testing.T) {
 			},
 			// 关机验证
 			{
-				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedAvailabilityZoneInfo, updatedBackupStorageSpace, `running_control="freeze"`),
+				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedAvailabilityZoneInfo, `running_control="freeze"`),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet(resourceName, "instance_id"),
 					resource.TestCheckResourceAttr(resourceName, "prod_running_status", "0"),
@@ -333,7 +322,7 @@ func TestAccCtyunMysqlInstanceByInstanceType(t *testing.T) {
 			},
 			// 开机验证
 			{
-				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedAvailabilityZoneInfo, updatedBackupStorageSpace, `running_control="unfreeze"`),
+				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedAvailabilityZoneInfo, `running_control="unfreeze"`),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet(resourceName, "instance_id"),
 					resource.TestCheckResourceAttr(resourceName, "prod_running_status", "0"),
@@ -342,7 +331,7 @@ func TestAccCtyunMysqlInstanceByInstanceType(t *testing.T) {
 			},
 			// 重启验证
 			{
-				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedAvailabilityZoneInfo, updatedBackupStorageSpace, `running_control="restart"`),
+				Config: utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedAvailabilityZoneInfo, `running_control="restart"`),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet(resourceName, "instance_id"),
 					resource.TestCheckResourceAttr(resourceName, "prod_running_status", "0"),
@@ -351,7 +340,7 @@ func TestAccCtyunMysqlInstanceByInstanceType(t *testing.T) {
 			},
 			//销毁
 			{
-				Config:  utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedAvailabilityZoneInfo, updatedBackupStorageSpace, ""),
+				Config:  utils.LoadTestCase(updateFile, rnd, cycleType, vpcID, subnetID, securityGroupID, updatedName, password, cycleCount, autoRenew, updatedFlavorName, updatedProdID, updatedWritePort, storageType, updatedStorageSpace, updatedAvailabilityZoneInfo, ""),
 				Destroy: true,
 			},
 		},

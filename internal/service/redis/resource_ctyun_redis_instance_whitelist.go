@@ -123,6 +123,7 @@ func (c *ctyunRedisInstanceWhitelist) Create(ctx context.Context, request resour
 	if err != nil {
 		return
 	}
+	time.Sleep(1 * time.Minute)
 	err = c.getAndMerge(ctx, &plan)
 	if err != nil {
 		return
@@ -181,6 +182,7 @@ func (c *ctyunRedisInstanceWhitelist) Update(ctx context.Context, request resour
 	if err != nil {
 		return
 	}
+	time.Sleep(1 * time.Minute)
 	err = c.checkAfterUpdate(ctx, plan, state)
 	if err != nil {
 		return
@@ -212,6 +214,7 @@ func (c *ctyunRedisInstanceWhitelist) Delete(ctx context.Context, request resour
 	if err != nil {
 		return
 	}
+	time.Sleep(1 * time.Minute)
 	response.State.RemoveResource(ctx)
 }
 

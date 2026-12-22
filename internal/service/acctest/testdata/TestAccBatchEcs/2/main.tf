@@ -37,6 +37,10 @@ data "ctyun_ecs_flavors" "ecs_flavor_test" {
   arch   = "x86"
 }
 
+locals {
+  available_flavor = [for f in data.ctyun_ecs_flavors.ecs_flavor_test.flavors : f if f.available == true][0]
+}
+
 # 创建密钥对
 resource "ctyun_keypair" "keypair_test" {
   name       = "keypair-for-vm"
@@ -48,7 +52,7 @@ resource "ctyun_ecs" "ecs_test" {
   count            = 5
   instance_name    = "ds-ecs-${count.index + 1}"
   display_name     = "ds-ecs-${count.index + 1}"
-  flavor_id        = data.ctyun_ecs_flavors.ecs_flavor_test.flavors[0].id
+  flavor_id        = local.available_flavor.id
   image_id         = data.ctyun_images.image_test.images[0].id
   system_disk_type = "SATA"
   system_disk_size = 40

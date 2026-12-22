@@ -65,20 +65,21 @@ type TeledbCreateRequest struct {
 	OsType                string                     `json:"osType"`
 	InstId                *string                    `json:"instId"`
 	ProjectID             *string                    `json:"projectId"`
+	BackupStorageType     string                     `json:"backupStorageType"`
 }
 type TeledbCreateRequestHeader struct {
 	ProjectID *string `json:"project_id"`
 }
 
 type MysqlNodeInfoListRequest struct {
-	NodeType             string                        `json:"nodeType"`             // master:实例规格(单机，一主一备，一主两备), readNode: 高级设置: 只读实例
-	InstSpec             string                        `json:"instSpec"`             // 实例规格（默认：通用型=1）
-	StorageType          string                        `json:"storageType"`          // 存储类型: SSD=超高IO、SATA=普通IO、SAS=高IO、SSD-genric=通用型SSD、FAST-SSD=极速型SSD
-	StorageSpace         int32                         `json:"storageSpace"`         // 存储空间(单位:G，范围100,32768)
-	ProdPerformanceSpec  string                        `json:"prodPerformanceSpec"`  // 规格(例: 4C8G)
-	Disks                int32                         `json:"disks"`                // 磁盘（默认为1）
-	BackupStorageType    string                        `json:"backupStorageType"`    // 存储类型: SSD=超高IO、SATA=普通IO、SAS=高IO、SSD-genric=通用型SSD、FAST-SSD=极速型SSD
-	BackupStorageSpace   int32                         `json:"backupStorageSpace"`   // 备份空间大小（类型SATA）
+	NodeType            string `json:"nodeType"`            // master:实例规格(单机，一主一备，一主两备), readNode: 高级设置: 只读实例
+	InstSpec            string `json:"instSpec"`            // 实例规格（默认：通用型=1）
+	StorageType         string `json:"storageType"`         // 存储类型: SSD=超高IO、SATA=普通IO、SAS=高IO、SSD-genric=通用型SSD、FAST-SSD=极速型SSD
+	StorageSpace        int32  `json:"storageSpace"`        // 存储空间(单位:G，范围100,32768)
+	ProdPerformanceSpec string `json:"prodPerformanceSpec"` // 规格(例: 4C8G)
+	Disks               int32  `json:"disks"`               // 磁盘（默认为1）
+	//BackupStorageType    string                        `json:"backupStorageType"`    // 存储类型: SSD=超高IO、SATA=普通IO、SAS=高IO、SSD-genric=通用型SSD、FAST-SSD=极速型SSD
+	//BackupStorageSpace   int32                         `json:"backupStorageSpace"`   // 备份空间大小（类型SATA）
 	AvailabilityZoneInfo []AvailabilityZoneInfoRequest `json:"availabilityZoneInfo"` // 可用区信息
 }
 type AvailabilityZoneInfoRequest struct {

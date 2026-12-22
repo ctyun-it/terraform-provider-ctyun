@@ -25,7 +25,7 @@ provider "ctyun" {
 }
 
 data "ctyun_postgresql_specs" "test" {
-  instance_series = "S"
+  instance_series = "S8"
 }
 ```
 

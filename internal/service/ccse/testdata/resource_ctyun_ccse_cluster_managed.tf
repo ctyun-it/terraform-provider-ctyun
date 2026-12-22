@@ -47,13 +47,13 @@ resource "ctyun_ccse_cluster" "%[1]s" {
     ]
 
     sys_disk = {
-      type = "XSSD-1"
+      type = "SSD"
       size = 80
     }
 
     data_disks = [
       {
-        type = "XSSD-1"
+        type = "SSD"
         size = 150
       }
     ]

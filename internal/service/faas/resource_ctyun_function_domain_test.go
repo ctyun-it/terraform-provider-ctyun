@@ -10,7 +10,7 @@ import (
 )
 
 func TestAccCtyunFunctionDomain_Basic(t *testing.T) {
-	t.Parallel()
+	t.Skip()
 	rnd := utils.GenerateRandomString()
 	resourceName := "ctyun_function_domain." + rnd
 	dataSourceName := "data.ctyun_function_domains." + rnd

@@ -100,7 +100,7 @@ func TestAccCtyunFunctionTrigger_Schedule(t *testing.T) {
 
 // 没有域名
 func TestAccCtyunFunctionTrigger_Http(t *testing.T) {
-	t.Parallel()
+	t.Skip()
 	rnd := utils.GenerateRandomString()
 	resourceName := "ctyun_function_trigger." + rnd
 
