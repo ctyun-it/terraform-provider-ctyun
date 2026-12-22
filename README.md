@@ -35,7 +35,7 @@ terraform {
   required_providers {
     ctyun = {
       source = "ctyun-it/ctyun"
-      version = "2.3.2"
+      version = "2.3.3"
     }
   }
 }
